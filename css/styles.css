@@ -666,6 +666,106 @@ table.data-table td .cell-primary {
 }
 
 /* Footer */
+.source-note {
+  margin-top: 0.9rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(242, 242, 240, 0.06);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--text-subtle);
+}
+
+.source-link {
+  color: var(--text-subtle);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(242, 242, 240, 0.22);
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.source-link:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.sources-drawer {
+  margin-top: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(15, 15, 15, 0.72);
+  overflow: hidden;
+}
+
+.sources-drawer summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.9rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  transition: color 0.16s ease, background 0.16s ease;
+}
+
+.sources-drawer summary::-webkit-details-marker { display: none; }
+
+.sources-drawer summary:hover {
+  color: var(--text);
+  background: rgba(242, 92, 31, 0.05);
+}
+
+.sources-drawer[open] summary {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.sources-drawer-body {
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.bib-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 1.25rem;
+  margin-top: 0.85rem;
+}
+
+.bib-item {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--text-subtle);
+  display: flex;
+  gap: 0.45rem;
+  line-height: 1.45;
+  min-width: 0;
+}
+
+.bib-num {
+  color: var(--accent);
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.bib-item a {
+  color: var(--text-muted);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bib-item a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .site-footer {
   border-top: 1px solid var(--border);
   background: rgba(15, 15, 15, 0.94);
@@ -732,6 +832,7 @@ table.data-table td .cell-primary {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-split { grid-template-columns: 1fr; }
+  .bib-grid { grid-template-columns: 1fr; }
 }
 
 /* Tramo 1: Móvil (<= 640px) */

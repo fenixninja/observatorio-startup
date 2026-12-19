@@ -7,7 +7,13 @@
   'use strict';
 
   const DATA = window.OBSERVATORIO_DATA;
+  const SOURCES = window.OBSERVATORIO_SOURCES || { bibliography: [], bySection: {}, resolveUrl: () => '#' };
   if (!DATA) return;
+
+  const sourceLinkHtml = (label, url) => {
+    const href = url || SOURCES.resolveUrl(label);
+    return `<a class="source-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
+  };
 
   const state = {
     activeTab: 'pulso',
@@ -132,7 +138,7 @@
         <div class="kpi-value">${esc(k.value)}</div>
         <div class="kpi-delta">${esc(k.delta)}</div>
         <div class="kpi-detail">${esc(k.detail)}</div>
-        <div class="kpi-source">Fuente: ${esc(k.fuente)}</div>
+        <div class="kpi-source">${sourceLinkHtml(k.fuente)}</div>
       </div>
     `).join('');
   }
@@ -242,7 +248,7 @@
         <td class="mono">${esc(s.estado)}</td>
         <td class="mono text-accent">${esc(s.valoracion)}</td>
         <td>${esc(s.lider)}</td>
-        <td><span class="chip ${s.estado_verificacion === 'Verificado' ? 'chip-accent' : ''}">${esc(s.estado_verificacion)}</span></td>
+        <td><span class="chip ${s.estado_verificacion === 'Verificado' ? 'chip-accent' : ''}">${esc(s.estado_verificacion)}</span><div style="margin-top:0.25rem;font-size:0.65rem;">${sourceLinkHtml(s.fuente)}</div></td>
       </tr>
     `).join('') : `<tr><td colspan="8" class="mono text-subtle">No se encontraron startups con ese filtro.</td></tr>`;
   }
@@ -701,7 +707,7 @@
         <td class="mono">${esc(a.cheque)}</td>
         <td class="mono">${esc(a.equity)}</td>
         <td class="mono text-accent">${esc(a.postMoney)}</td>
-        <td>${esc(a.enfoque)}</td>
+        <td>${esc(a.enfoque)}<div style="margin-top:0.25rem;font-size:0.65rem;">${sourceLinkHtml(a.fuente)}</div></td>
       </tr>
     `).join('');
   }
@@ -828,7 +834,7 @@
           <td class="mono text-accent">${esc(e.ed2027)}</td>
           <td class="mono">~${new Intl.NumberFormat('es-ES').format(e.inversores)}</td>
           <td class="mono">${price === 0 ? 'Gratis / Solicitud' : fmtEUR(price)}</td>
-          <td>${esc(e.enfoque)}</td>
+          <td>${esc(e.enfoque)}<div style="margin-top:0.25rem;font-size:0.65rem;">${sourceLinkHtml(e.fuente)}</div></td>
         </tr>
       `;
     }).join('');
@@ -930,6 +936,56 @@
   }
 
   // =========================================================================
+  // 8. ATRIBUCIONES SUTILES Y BIBLIOGRAFÍA COLAPSABLE (71 FUENTES)
+  // =========================================================================
+  function renderSectionSources() {
+    document.querySelectorAll('[data-sources]').forEach((slot) => {
+      const key = slot.dataset.sources;
+      const list = (SOURCES.bySection && SOURCES.bySection[key]) || [];
+      if (!list.length) return;
+      slot.innerHTML = `<span>Fuentes:</span>` + list.map((s) => sourceLinkHtml(s.label, s.url)).join('<span>·</span>');
+    });
+  }
+
+  function renderBibliography(filter = '') {
+    const notesEl = document.getElementById('methodology-notes');
+    if (notesEl && !notesEl.dataset.ready) {
+      notesEl.innerHTML = (DATA.meta.salvedades || []).map((s, idx) => `
+        <div style="font-size:0.76rem;color:var(--text-muted);"><span class="mono text-accent">0${idx + 1}.</span> ${esc(s)}</div>
+      `).join('');
+      notesEl.dataset.ready = '1';
+    }
+    const countEl = document.getElementById('bib-count');
+    if (countEl) countEl.textContent = String(SOURCES.bibliography.length);
+
+    const grid = document.getElementById('bib-grid');
+    if (!grid) return;
+    const q = filter.trim().toLowerCase();
+    const list = SOURCES.bibliography.filter((b) => !q || b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q));
+    grid.innerHTML = list.length ? list.map((b) => `
+      <div class="bib-item">
+        <span class="bib-num">[${String(b.id).padStart(2, '0')}]</span>
+        <a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer" title="${esc(b.title)}">${esc(b.title)} ↗</a>
+      </div>
+    `).join('') : `<div class="mono text-subtle" style="font-size:0.72rem;">Sin referencias para ese filtro.</div>`;
+  }
+
+  const bibSearchEl = document.getElementById('bib-search');
+  if (bibSearchEl) {
+    bibSearchEl.addEventListener('input', (e) => renderBibliography(e.target.value));
+  }
+
+  const footerSourcesLink = document.getElementById('footer-sources-link');
+  const globalSourcesDrawer = document.getElementById('global-sources-drawer');
+  if (footerSourcesLink && globalSourcesDrawer) {
+    footerSourcesLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      globalSourcesDrawer.open = true;
+      globalSourcesDrawer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  // =========================================================================
   // INICIALIZACIÓN
   // =========================================================================
   renderActors();
@@ -958,6 +1014,9 @@
   renderEventFilters();
   renderEventsTable();
   renderDriveSchema();
+
+  renderSectionSources();
+  renderBibliography();
 
   const initHash = window.location.hash.replace('#', '');
   if (initHash) switchTab(initHash, false);

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/styles.css?v=20261219a" />
+  <link rel="stylesheet" href="css/styles.css?v=20261219b" />
 </head>
 <body>
   <!-- HEADER STICKY COMPACTO (<= 64px) + DRAWER <= 1180px -->
@@ -88,6 +88,7 @@
           <span class="chip">ICEX · Bankinter · Atomico · Dealroom</span>
         </div>
         <div class="svg-wrap" id="hubs-svg-wrap"></div>
+        <div class="source-note" data-sources="hubsSvg"></div>
       </div>
 
       <!-- Verticales y Mapa de Unicornios -->
@@ -194,6 +195,7 @@
             <div id="round-benchmark-note" class="subcard-accent" style="font-size:0.82rem;"></div>
           </div>
         </div>
+        <div class="source-note" data-sources="roundCalc"></div>
       </div>
 
       <!-- Herramienta 2: Matcher Financiación Pública + Privada -->
@@ -259,6 +261,7 @@
             </div>
           </div>
         </div>
+        <div class="source-note" data-sources="matcher"></div>
       </div>
 
       <!-- Herramienta 3: Simulador Fiscal Ley de Startups (España) -->
@@ -291,6 +294,7 @@
           </div>
           <div id="tax-results" class="grid grid-2"></div>
         </div>
+        <div class="source-note" data-sources="taxSim"></div>
       </div>
     </section>
 
@@ -362,6 +366,7 @@
           </div>
           <div id="investor-calc-results" class="grid grid-2"></div>
         </div>
+        <div class="source-note" data-sources="investorCalc"></div>
       </div>
 
       <!-- Matriz Comparativa de Rondas EU vs US -->
@@ -389,6 +394,7 @@
             <tbody id="benchmarks-tbody"></tbody>
           </table>
         </div>
+        <div class="source-note" data-sources="roundsGap"></div>
       </div>
     </section>
 
@@ -454,6 +460,7 @@
             <tbody id="universities-tbody"></tbody>
           </table>
         </div>
+        <div class="source-note" data-sources="spinouts"></div>
       </div>
     </section>
 
@@ -486,6 +493,7 @@
             <tbody id="euinc-tbody"></tbody>
           </table>
         </div>
+        <div class="source-note" data-sources="euInc"></div>
       </div>
 
       <div class="card">
@@ -560,6 +568,7 @@
             <tbody id="events-tbody"></tbody>
           </table>
         </div>
+        <div class="source-note" data-sources="events"></div>
       </div>
 
       <!-- Exportador CSV para Google Drive / Sheets -->
@@ -595,6 +604,24 @@
       </div>
     </section>
 
+    <!-- Registro discreto y colapsable de metodología y 71 fuentes -->
+    <details id="global-sources-drawer" class="sources-drawer">
+      <summary>
+        <span>Metodología, salvedades y registro completo de fuentes verificadas (<span id="bib-count">71</span> referencias · corte dic. 2026)</span>
+        <span class="text-accent">Ver / ocultar ▾</span>
+      </summary>
+      <div class="sources-drawer-body">
+        <div id="methodology-notes" class="stack" style="gap:0.4rem;margin-bottom:0.85rem;"></div>
+        <div class="row-between" style="margin-bottom:0.5rem;">
+          <span class="mono text-subtle" style="font-size:0.68rem;">OBRAS Y REGISTROS CITADOS</span>
+          <div style="min-width:210px;">
+            <input id="bib-search" type="search" placeholder="Filtrar fuente o medio..." aria-label="Filtrar bibliografía" />
+          </div>
+        </div>
+        <div id="bib-grid" class="bib-grid"></div>
+      </div>
+    </details>
+
   </main>
 
   <footer class="site-footer">
@@ -603,6 +630,8 @@
         OBSERVATORIO STARTUP EUROPEO · <span class="text-accent">FENIX.NINJA</span> · Corte de datos: 2026-12-19
       </div>
       <div class="row-wrap">
+        <a href="#global-sources-drawer" id="footer-sources-link">Fuentes y metodología (71)</a>
+        <span>·</span>
         <a href="https://fenix.ninja" target="_blank" rel="noopener noreferrer">fenix.ninja</a>
         <span>·</span>
         <a href="https://corporate.fenix.ninja" target="_blank" rel="noopener noreferrer">corporate.fenix.ninja</a>
@@ -610,7 +639,8 @@
     </div>
   </footer>
 
-  <script src="js/data.js?v=20261219a"></script>
-  <script src="js/app.js?v=20261219a"></script>
+  <script src="js/data.js?v=20261219b"></script>
+  <script src="js/sources.js?v=20261219b"></script>
+  <script src="js/app.js?v=20261219b"></script>
 </body>
 </html>
