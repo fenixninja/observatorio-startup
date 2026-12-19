@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observatorio Startup Europeo · Herramientas por Actor | fenix.ninja</title>
+  <meta name="description" content="Observatorio activo y mapa del ecosistema europeo de startups (corte diciembre 2026) con herramientas interactivas para founders, inversores, aceleradoras, asociaciones e instituciones." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Observatorio Startup Europeo · fenix.ninja" />
+  <meta property="og:description" content="Simuladores de ronda y dilución, matcher ENISA/CDTI/EIC/VC, comparador de aceleradoras, EU Inc. Tracker, planificador de eventos y exportación CSV." />
+  <link rel="icon" type="image/png" href="src/logo_unicorn-bg.png" />
+
+  <!-- Tipografías oficiales fenix.ninja -->
+  <link href="https://fonts.cdnfonts.com/css/ethnocentric" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css?v=20261219a" />
+</head>
+<body>
+  <!-- HEADER STICKY COMPACTO (<= 64px) + DRAWER <= 1180px -->
+  <header class="site-header">
+    <div class="container header-bar">
+      <a href="#pulso" class="brand-link" id="brand-home">
+        <img src="src/logo_unicorn-bg.png" alt="Logo fenix.ninja" class="brand-logo" />
+        <span>OBSERVATORIO <span class="text-accent">//</span> FENIX.NINJA</span>
+      </a>
+
+      <nav id="obs-nav" class="nav-tabs" role="tablist" aria-label="Navegación principal del observatorio">
+        <button class="nav-tab active" data-tab="pulso" role="tab" aria-selected="true">01 // Pulso &amp; Hubs</button>
+        <button class="nav-tab" data-tab="founders" role="tab" aria-selected="false">02 // Founders</button>
+        <button class="nav-tab" data-tab="inversores" role="tab" aria-selected="false">03 // Inversores</button>
+        <button class="nav-tab" data-tab="aceleradoras" role="tab" aria-selected="false">04 // Aceleradoras</button>
+        <button class="nav-tab" data-tab="lobby" role="tab" aria-selected="false">05 // Lobby &amp; EU Inc.</button>
+        <button class="nav-tab" data-tab="eventos" role="tab" aria-selected="false">06 // Eventos &amp; Datos</button>
+      </nav>
+
+      <button id="mobile-menu-btn" type="button" class="menu-toggle" aria-label="Abrir secciones" aria-expanded="false">
+        <span id="mobile-active-tab">01 // Pulso &amp; Hubs</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top" class="container main-content">
+
+    <!-- =================================================================
+         01 // PULSO DEL ECOSISTEMA, SELECTOR DE ACTORES & HUBS
+         ================================================================= -->
+    <section id="tab-pulso" class="tab-panel active">
+      <div class="card card-hero">
+        <div class="section-head">
+          <div style="max-width: 780px;">
+            <div class="row-wrap">
+              <span class="chip chip-accent">CORTE DIC. 2026</span>
+              <span class="chip">EUROPA + ESPAÑA (MAD · BCN · VLC)</span>
+              <span class="chip">BASE RELACIONAL ID_*</span>
+            </div>
+            <h1 class="hero-title">Observatorio Activo del Ecosistema Startup Europeo</h1>
+            <p class="section-desc">
+              Inteligencia cuantitativa, regulatoria y operativa transformada en <strong style="color:var(--text);">herramientas prácticas por actor</strong>. Selecciona tu rol para saltar directamente a tus simuladores, directorios y trackers verificados.
+            </p>
+          </div>
+          <div class="subcard" style="min-width: 240px;">
+            <div class="mono text-subtle" style="font-size:0.68rem;text-transform:uppercase;margin-bottom:0.45rem;">Foco del panel macro</div>
+            <div class="btn-group" style="width:100%;">
+              <button id="kpi-mode-eu" class="seg-btn active" style="flex:1;" type="button">Europa</button>
+              <button id="kpi-mode-es" class="seg-btn" style="flex:1;" type="button">España</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector rápido por actor -->
+        <div id="actor-grid" class="grid grid-4" style="margin-bottom: 1.25rem;"></div>
+
+        <!-- KPIs Macro -->
+        <div id="kpi-grid" class="grid grid-3 kpi-grid-mobile-2"></div>
+      </div>
+
+      <!-- Comparativa visual SVG de Hubs -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Volumen de Capital por Polo y Vertical (2025–2026)</h2>
+            <p class="section-desc">Comparativa en millones de euros (escala logarítmica/proporcional para contraste rápido entre Europa, España, Múnich y Valencia).</p>
+          </div>
+          <span class="chip">ICEX · Bankinter · Atomico · Dealroom</span>
+        </div>
+        <div class="svg-wrap" id="hubs-svg-wrap"></div>
+      </div>
+
+      <!-- Verticales y Mapa de Unicornios -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Taxonomía Sectorial y Unicornios Representativos</h2>
+            <p class="section-desc">Deep Tech y Ciencias de la Vida absorben el 61% del VC europeo en 2026 (41.000 M$). Filtra el directorio de startups y unicornios por vertical o país.</p>
+          </div>
+          <span class="chip chip-accent">8 Verticales · 16 Referentes</span>
+        </div>
+
+        <div id="verticals-grid" class="grid grid-4 grid-verticals" style="margin-bottom: 1.4rem;"></div>
+
+        <div class="row-between" style="margin-bottom: 0.85rem;">
+          <div id="startup-vertical-filters" class="filter-bar"></div>
+          <div style="min-width: 220px;">
+            <input id="startup-search" type="search" placeholder="Buscar startup, ciudad o líder..." aria-label="Buscar startup" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Startup</th>
+                <th>País / Hub</th>
+                <th>Vertical</th>
+                <th>Estado</th>
+                <th>Valoración / Hito 2026</th>
+                <th>Líderes públicos</th>
+                <th>Verificación</th>
+              </tr>
+            </thead>
+            <tbody id="startups-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         02 // HERRAMIENTAS PARA FOUNDERS & STARTUPS
+         ================================================================= -->
+    <section id="tab-founders" class="tab-panel">
+      <!-- Herramienta 1: Calculadora de Ronda, Dilución y Option Pool Shuffle -->
+      <div class="card card-hero">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">HERRAMIENTA FOUNDER 01</span>
+              <span class="chip">BENCHMARKS CARTA / EQUIDAM / ATOMICO 2026</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Calculadora de Ronda, Dilución y Option Pool Shuffle</h2>
+            <p class="section-desc">Simula el impacto real de crear o ampliar el pool de stock options sobre la valoración pre-money y compara tu ronda con las medianas Europa vs. EE. UU.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-split">
+          <div class="subcard stack">
+            <div>
+              <label class="field-label" for="calc-stage"><span>Etapa de la ronda</span><span id="calc-stage-tag" class="text-accent">Seed</span></label>
+              <select id="calc-stage">
+                <option value="preseed">Pre-Seed (SAFE / Nota convertible)</option>
+                <option value="seed" selected>Seed</option>
+                <option value="serieA">Serie A</option>
+                <option value="serieB">Serie B</option>
+                <option value="growth">Serie C / Growth</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="field-label" for="calc-premoney"><span>Valoración Pre-Money (M€)</span><span id="calc-premoney-val" class="text-accent">8,5 M€</span></label>
+              <input id="calc-premoney" type="range" min="1" max="150" step="0.5" value="8.5" />
+            </div>
+
+            <div>
+              <label class="field-label" for="calc-raise"><span>Importe de la ronda (M€)</span><span id="calc-raise-val" class="text-accent">2,1 M€</span></label>
+              <input id="calc-raise" type="range" min="0.2" max="50" step="0.1" value="2.1" />
+            </div>
+
+            <div>
+              <label class="field-label" for="calc-pool"><span>Option Pool nuevo sobre Pre-Money (%)</span><span id="calc-pool-val" class="text-accent">12%</span></label>
+              <input id="calc-pool" type="range" min="0" max="20" step="1" value="12" />
+            </div>
+
+            <div>
+              <label class="field-label" for="calc-founders-prev"><span>Participación actual de fundadores (%)</span><span id="calc-founders-prev-val" class="text-accent">85%</span></label>
+              <input id="calc-founders-prev" type="range" min="20" max="100" step="1" value="85" />
+            </div>
+
+            <label class="checkbox-row">
+              <input id="calc-ai-premium" type="checkbox" />
+              <span>Aplicar <strong>Prima IA</strong> (+42% Seed / múltiplos IA 2026) al benchmark de referencia</span>
+            </label>
+          </div>
+
+          <div class="stack">
+            <div id="round-kpis" class="grid grid-2"></div>
+            <div class="subcard">
+              <div class="mono text-subtle" style="font-size:0.68rem;text-transform:uppercase;margin-bottom:0.55rem;">Distribución Post-Ronda (Cap Table estimada)</div>
+              <div class="svg-wrap" id="captable-svg-wrap"></div>
+            </div>
+            <div id="round-benchmark-note" class="subcard-accent" style="font-size:0.82rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Herramienta 2: Matcher Financiación Pública + Privada -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">HERRAMIENTA FOUNDER 02</span>
+              <span class="chip">ENISA · CDTI · EIC · VC</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Matcher de Financiación Pública + Privada</h2>
+            <p class="section-desc">Combina instrumentos no dilutivos complementarios (ENISA para plan de negocio + CDTI/EIC para I+D) con los inversores verificados que encajan con tu etapa y vertical.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-split">
+          <div class="subcard stack">
+            <div>
+              <label class="field-label" for="match-stage"><span>Etapa actual</span></label>
+              <select id="match-stage">
+                <option value="preseed">Pre-Seed (prototipo / validación)</option>
+                <option value="seed" selected>Seed (primeros clientes / tracción)</option>
+                <option value="serieA">Serie A (PMF y ventas repetibles)</option>
+                <option value="serieB">Serie B / Growth (escalado internacional)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="match-vertical"><span>Vertical principal</span></label>
+              <select id="match-vertical">
+                <option value="IA" selected>IA / Software</option>
+                <option value="Deep Tech">Deep Tech / Cuántica / Espacio</option>
+                <option value="SaaS B2B">SaaS B2B</option>
+                <option value="FinTech">FinTech</option>
+                <option value="Biotech">Biotech / Salud Digital</option>
+                <option value="Climate Tech">Climate Tech / Energía</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="match-country"><span>Sede fiscal</span></label>
+              <select id="match-country">
+                <option value="ES" selected>España (elegible ENISA + CDTI + Ley Startups)</option>
+                <option value="EU">Otro Estado Miembro UE (elegible EIC / Horizon)</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input id="match-rd" type="checkbox" checked />
+              <span>Proyecto con componente fuerte de I+D tecnológica / base científica</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="match-equity" type="checkbox" checked />
+              <span>Fondos propios equivalentes al préstamo solicitado (requisito ENISA)</span>
+            </label>
+          </div>
+
+          <div class="stack">
+            <div class="subcard">
+              <div class="mono text-accent" style="font-size:0.72rem;font-weight:700;margin-bottom:0.65rem;">RUTA PÚBLICA NO DILUTIVA RECOMENDADA</div>
+              <div id="matcher-public-results" class="stack"></div>
+            </div>
+            <div class="subcard">
+              <div class="mono text-accent" style="font-size:0.72rem;font-weight:700;margin-bottom:0.65rem;">INVERSORES COMPATIBLES DEL OBSERVATORIO</div>
+              <div id="matcher-investors-results" class="grid grid-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Herramienta 3: Simulador Fiscal Ley de Startups (España) -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">HERRAMIENTA FOUNDER 03</span>
+              <span class="chip">CERTIFICACIÓN ENISA (SILENCIO POSITIVO 3M)</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Simulador Fiscal Ley de Startups (España 2026)</h2>
+            <p class="section-desc">Estima el ahorro fiscal por certificación de empresa emergente: tipo reducido del 15% en Impuesto de Sociedades (4 ejercicios) y exención IRPF de hasta 50.000 €/año en stock options.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-split">
+          <div class="subcard stack">
+            <div>
+              <label class="field-label" for="tax-ebt"><span>Beneficio anual imponible estimado (€)</span><span id="tax-ebt-val" class="text-accent">250.000 €</span></label>
+              <input id="tax-ebt" type="range" min="0" max="1500000" step="25000" value="250000" />
+            </div>
+            <div>
+              <label class="field-label" for="tax-opt-emp"><span>Empleados con Stock Options</span><span id="tax-opt-emp-val" class="text-accent">8 empleados</span></label>
+              <input id="tax-opt-emp" type="range" min="0" max="50" step="1" value="8" />
+            </div>
+            <div>
+              <label class="field-label" for="tax-opt-val"><span>Valor medio anual de opciones / empleado (€)</span><span id="tax-opt-val-lbl" class="text-accent">25.000 €</span></label>
+              <input id="tax-opt-val" type="range" min="5000" max="80000" step="2500" value="25000" />
+            </div>
+          </div>
+          <div id="tax-results" class="grid grid-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         03 // HERRAMIENTAS PARA INVERSORES & VEHÍCULOS
+         ================================================================= -->
+    <section id="tab-inversores" class="tab-panel">
+      <div class="card card-hero">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">HERRAMIENTA INVERSOR 01</span>
+              <span class="chip">8 CATEGORÍAS OPERATIVAS</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Directorio de Inversores, Redes BAN y Vehículos Públicos</h2>
+            <p class="section-desc">En 2026 el tamaño mediano de fondo VC europeo es de 70 M$ (-29% vs. pico 2024) y el 44% del capital late-stage en deep tech proviene de fuera de Europa. Filtra actores verificados por tipología.</p>
+          </div>
+        </div>
+
+        <div class="row-between" style="margin-bottom: 0.9rem;">
+          <div id="investor-type-filters" class="filter-bar"></div>
+          <div style="min-width: 220px;">
+            <input id="investor-search" type="search" placeholder="Buscar fondo, socio o sede..." aria-label="Buscar inversor" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Entidad</th>
+                <th>Tipo</th>
+                <th>Sede / Cobertura</th>
+                <th>Ticket / Volumen verificado</th>
+                <th>Socios / Líderes</th>
+                <th>Enlace</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="investors-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Calculadora BA IRPF + EIC Leverage -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">HERRAMIENTA INVERSOR 02</span>
+              <span class="chip">DEDUCCIÓN IRPF 50% ES · EIC ≥3,5×</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Calculadora de Deducción Business Angel y Apalancamiento EIC</h2>
+            <p class="section-desc">Estima tu deducción estatal en IRPF como inversor privado en empresas emergentes certificadas en España (50% sobre base máxima de 100.000 €/año) y el efecto multiplicador de coinvertir junto al EIC Fund.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-split">
+          <div class="subcard stack">
+            <div>
+              <label class="field-label" for="ba-invest"><span>Inversión anual en startups certificadas (€)</span><span id="ba-invest-val" class="text-accent">60.000 €</span></label>
+              <input id="ba-invest" type="range" min="5000" max="200000" step="5000" value="60000" />
+            </div>
+            <div>
+              <label class="field-label" for="eic-ticket"><span>Tramo público EIC Fund en operación co-invertida (M€)</span><span id="eic-ticket-val" class="text-accent">2,5 M€</span></label>
+              <input id="eic-ticket" type="range" min="0.5" max="15" step="0.5" value="2.5" />
+            </div>
+          </div>
+          <div id="investor-calc-results" class="grid grid-2"></div>
+        </div>
+      </div>
+
+      <!-- Matriz Comparativa de Rondas EU vs US -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Matriz de Rondas y Brecha Europa vs. EE. UU. (2025–2026)</h2>
+            <p class="section-desc">Las rondas europeas cotizan un 25–30% por debajo de las medianas estadounidenses y el salto Serie A→B toma 29 meses en Europa frente a 20 meses en EE. UU.</p>
+          </div>
+          <span class="chip">Down rounds Q1 2026: 11,4%</span>
+        </div>
+        <div class="svg-wrap" id="rounds-gap-svg-wrap" style="margin-bottom:1rem;"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Etapa</th>
+                <th>Tracción exigida</th>
+                <th>Mediana Europa (2025–26)</th>
+                <th>Referencia EE. UU. (2026)</th>
+                <th>Dilución habitual</th>
+                <th>Tiempo a siguiente ronda</th>
+              </tr>
+            </thead>
+            <tbody id="benchmarks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         04 // ACELERADORAS, CAMPUS & SPIN-OFFS UNIVERSITARIAS
+         ================================================================= -->
+    <section id="tab-aceleradoras" class="tab-panel">
+      <div class="card card-hero">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">HERRAMIENTA ACELERACIÓN</span>
+              <span class="chip">CHEQUE · EQUITY · POST-MONEY IMPLÍCITA</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Comparador de Aceleradoras, Campus y Programas (EU &amp; ES)</h2>
+            <p class="section-desc">Separa claramente aceleradoras con comité de inversión, venture builders, campus de densidad (Station F), programas públicos sin equity y aceleradoras líderes en España.</p>
+          </div>
+        </div>
+
+        <div id="accel-type-filters" class="filter-bar" style="margin-bottom: 0.9rem;"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Programa</th>
+                <th>Tipología</th>
+                <th>Ubicación</th>
+                <th>Cheque / Soporte</th>
+                <th>Equity / Condiciones</th>
+                <th>Post-Money implícita</th>
+                <th>Propuesta de valor</th>
+              </tr>
+            </thead>
+            <tbody id="accel-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Motor Académico: Spin-offs Universitarias -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Motor Académico: Spin-offs Universitarias Europeas 2026</h2>
+            <p class="section-desc">Datos del European Spinouts Report 2026 (AlbionVC): casi 500.000 M$ en valor acumulado, aunque adquirentes de EE. UU. capturaron >33.000 M$ en exits desde 2020.</p>
+          </div>
+          <span class="chip chip-accent">Horizon Europe: 95,5B€ → 175B€</span>
+        </div>
+
+        <div id="spinouts-kpis" class="grid grid-4 kpi-grid-mobile-2" style="margin-bottom: 1.2rem;"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ranking EU</th>
+                <th>Universidad</th>
+                <th>País</th>
+                <th>Especialización Deep Tech destacada</th>
+              </tr>
+            </thead>
+            <tbody id="universities-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         05 // LOBBY, ASOCIACIONES & MONITOR EU INC.
+         ================================================================= -->
+    <section id="tab-lobby" class="tab-panel">
+      <div class="card card-hero">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">EXPEDIENTE 2026/0074(COD)</span>
+              <span class="chip">COM(2026) 321 FINAL · 28º RÉGIMEN</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Monitor Legislativo: EU Inc. Tracker</h2>
+            <p class="section-desc">El 19 de noviembre de 2026 en Slush (Helsinki), EU-INC y Startups for Europe pidieron retirar y presentar de nuevo la propuesta tras el recorte del mandato del Consejo de la UE en 6 pilares clave.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Pilar para fundadores</th>
+                <th>Propuesta original Comisión Europea</th>
+                <th>Recorte mandato del Consejo (nov. 2026)</th>
+                <th>Impacto ecosistema</th>
+              </tr>
+            </thead>
+            <tbody id="euinc-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Mapa de Coaliciones Paneuropeas y Asociaciones Nacionales</h2>
+            <p class="section-desc">Constituida el 15 de diciembre de 2026 en Bruselas, Startups for Europe ASBL unifica a más de 40 asociaciones en 29 países con respaldo de Atomico, EQT, Eurazeo y Prosus.</p>
+          </div>
+          <div style="min-width: 220px;">
+            <input id="coalition-search" type="search" placeholder="Filtrar asociación, país o líder..." aria-label="Buscar asociación" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Organización / Asociación</th>
+                <th>País / Sede</th>
+                <th>Alcance</th>
+                <th>Liderazgo verificado</th>
+                <th>Enlace</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="coalitions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         06 // PLANIFICADOR DE EVENTOS & EXPORTACIÓN DATOS DRIVE
+         ================================================================= -->
+    <section id="tab-eventos" class="tab-panel">
+      <div class="card card-hero">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">CALENDARIO 2026–2027</span>
+              <span class="chip">17 CUMBRES VERIFICADAS</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Planificador de Eventos y Presupuesto de Deal Flow</h2>
+            <p class="section-desc">Filtra por trimestre o perfil y selecciona las cumbres a las que planeas asistir para calcular automáticamente tu presupuesto estimado de entradas y alcance inversor.</p>
+          </div>
+          <div class="subcard-accent" id="event-budget-summary" style="min-width: 270px;"></div>
+        </div>
+
+        <div class="row-between" style="margin-bottom: 0.9rem;">
+          <div id="event-quarter-filters" class="filter-bar"></div>
+          <div class="btn-group">
+            <button id="ev-role-startup" class="seg-btn active" type="button">Tarifa Startup</button>
+            <button id="ev-role-vc" class="seg-btn" type="button">Tarifa VC</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Plan</th>
+                <th>Evento</th>
+                <th>Sede</th>
+                <th>2026</th>
+                <th>2027 Confirmada</th>
+                <th>Inversores</th>
+                <th>Coste est.</th>
+                <th>Enfoque</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Exportador CSV para Google Drive / Sheets -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="row-wrap">
+              <span class="chip chip-accent">GOOGLE DRIVE / SHEETS READY</span>
+              <span class="chip">CLAVES ID_* + TRAZABILIDAD</span>
+            </div>
+            <h2 class="section-title" style="margin-top:0.5rem;">Modelo de Datos Relacional y Exportación CSV</h2>
+            <p class="section-desc">Descarga directamente cualquiera de las tablas maestras en formato CSV UTF-8 (con <span class="mono">fuente_dato</span>, <span class="mono">fecha_corte</span> y <span class="mono">estado_verificacion</span>) listas para subir a tu estructura en Google Drive o Looker Studio.</p>
+          </div>
+        </div>
+
+        <div id="drive-schema-grid" class="grid grid-3" style="margin-bottom: 1.35rem;"></div>
+
+        <h3 class="section-title" style="font-size:0.9rem;margin-bottom:0.65rem;">Fuentes de Datos y APIs Recomendadas</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Plataforma / Fuente</th>
+                <th>Cobertura</th>
+                <th>Profundidad</th>
+                <th>Modelo / Coste</th>
+                <th>Sesgos o límites</th>
+              </tr>
+            </thead>
+            <tbody id="sources-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container row-between">
+      <div>
+        OBSERVATORIO STARTUP EUROPEO · <span class="text-accent">FENIX.NINJA</span> · Corte de datos: 2026-12-19
+      </div>
+      <div class="row-wrap">
+        <a href="https://fenix.ninja" target="_blank" rel="noopener noreferrer">fenix.ninja</a>
+        <span>·</span>
+        <a href="https://corporate.fenix.ninja" target="_blank" rel="noopener noreferrer">corporate.fenix.ninja</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/data.js?v=20261219a"></script>
+  <script src="js/app.js?v=20261219a"></script>
+</body>
+</html>

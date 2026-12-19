@@ -1,0 +1,964 @@
+/* ==========================================================================
+   Observatorio y Mapa Startup Europeo · fenix.ninja
+   Motor interactivo de herramientas por actor, SVGs y exportación CSV
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const DATA = window.OBSERVATORIO_DATA;
+  if (!DATA) return;
+
+  const state = {
+    activeTab: 'pulso',
+    kpiMode: 'europa',
+    startupVertical: 'Todas',
+    startupSearch: '',
+    investorType: 'Todos',
+    investorSearch: '',
+    accelType: 'Todos',
+    coalitionSearch: '',
+    eventQuarter: 'Todos',
+    eventRole: 'startup',
+    selectedEvents: new Set(['EV_002', 'EV_007', 'EV_015']) // 4YFN, South Summit, VDS por defecto
+  };
+
+  const fmtEUR = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(n)) + ' €';
+  const fmtNum = (n, dec = 1) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(n);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+  // =========================================================================
+  // 1. NAVEGACIÓN POR PESTAÑAS + DRAWER MÓVIL/TABLET (<= 1180px)
+  // =========================================================================
+  const nav = document.getElementById('obs-nav');
+  const navTabs = Array.from(document.querySelectorAll('.nav-tab'));
+  const panels = Array.from(document.querySelectorAll('.tab-panel'));
+  const mobileBtn = document.getElementById('mobile-menu-btn');
+  const mobileActiveLabel = document.getElementById('mobile-active-tab');
+  const brandHome = document.getElementById('brand-home');
+
+  function setDrawer(open) {
+    if (!nav || !mobileBtn) return;
+    nav.classList.toggle('is-open', open);
+    mobileBtn.setAttribute('aria-expanded', String(open));
+  }
+
+  function switchTab(tabId, updateHash = true) {
+    const valid = panels.some((p) => p.id === `tab-${tabId}`);
+    const target = valid ? tabId : 'pulso';
+    state.activeTab = target;
+
+    navTabs.forEach((btn) => {
+      const isMatch = btn.dataset.tab === target;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', String(isMatch));
+      if (isMatch && mobileActiveLabel) {
+        mobileActiveLabel.textContent = btn.textContent.trim();
+      }
+    });
+
+    panels.forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `tab-${target}`);
+    });
+
+    setDrawer(false);
+    if (updateHash && window.location.hash !== `#${target}`) {
+      history.replaceState(null, '', `#${target}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  navTabs.forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  if (brandHome) {
+    brandHome.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchTab('pulso');
+    });
+  }
+
+  if (mobileBtn) {
+    mobileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setDrawer(!nav.classList.contains('is-open'));
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (nav && nav.classList.contains('is-open') && !nav.contains(e.target) && !mobileBtn.contains(e.target)) {
+      setDrawer(false);
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    const h = window.location.hash.replace('#', '');
+    if (h) switchTab(h, false);
+  });
+
+  // =========================================================================
+  // 2. TAB 01 // PULSO, SELECTOR DE ACTORES, KPIs, SVG HUBS & STARTUPS
+  // =========================================================================
+  function renderActors() {
+    const grid = document.getElementById('actor-grid');
+    if (!grid) return;
+    grid.innerHTML = DATA.actorProfiles.map((a) => `
+      <button type="button" class="actor-card" data-jump-tab="${esc(a.targetTab)}">
+        <div>
+          <span class="chip chip-accent">${esc(a.badge)}</span>
+          <h3>${esc(a.title)}</h3>
+          <div class="mono text-subtle" style="font-size:0.68rem;margin-top:0.25rem;">${esc(a.subtitle)}</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.55rem;">${esc(a.desc)}</p>
+        </div>
+        <div class="row-wrap">
+          ${a.tools.map((t) => `<span class="chip">${esc(t)}</span>`).join('')}
+        </div>
+      </button>
+    `).join('');
+
+    grid.querySelectorAll('[data-jump-tab]').forEach((el) => {
+      el.addEventListener('click', () => switchTab(el.dataset.jumpTab));
+    });
+  }
+
+  function renderKPIs() {
+    const grid = document.getElementById('kpi-grid');
+    if (!grid) return;
+    const list = DATA.kpis[state.kpiMode] || DATA.kpis.europa;
+    grid.innerHTML = list.map((k) => `
+      <div class="kpi-card">
+        <div class="kpi-label">${esc(k.label)}</div>
+        <div class="kpi-value">${esc(k.value)}</div>
+        <div class="kpi-delta">${esc(k.delta)}</div>
+        <div class="kpi-detail">${esc(k.detail)}</div>
+        <div class="kpi-source">Fuente: ${esc(k.fuente)}</div>
+      </div>
+    `).join('');
+  }
+
+  const kpiEuBtn = document.getElementById('kpi-mode-eu');
+  const kpiEsBtn = document.getElementById('kpi-mode-es');
+  if (kpiEuBtn && kpiEsBtn) {
+    kpiEuBtn.addEventListener('click', () => {
+      state.kpiMode = 'europa';
+      kpiEuBtn.classList.add('active');
+      kpiEsBtn.classList.remove('active');
+      renderKPIs();
+    });
+    kpiEsBtn.addEventListener('click', () => {
+      state.kpiMode = 'espana';
+      kpiEsBtn.classList.add('active');
+      kpiEuBtn.classList.remove('active');
+      renderKPIs();
+    });
+  }
+
+  function renderHubsSVG() {
+    const wrap = document.getElementById('hubs-svg-wrap');
+    if (!wrap) return;
+    const items = DATA.hubsComparison;
+    const maxLog = Math.log10(Math.max(...items.map((i) => i.value)) + 1);
+    const rowH = 44;
+    const padTop = 18;
+    const svgW = 860;
+    const svgH = padTop + items.length * rowH + 18;
+    const barX = 250;
+    const barMaxW = 430;
+
+    const rows = items.map((item, idx) => {
+      const y = padTop + idx * rowH;
+      const pct = Math.max(0.08, Math.log10(item.value + 1) / maxLog);
+      const w = Math.round(pct * barMaxW);
+      const isHighlight = idx === 0 || idx === 1;
+      return `
+        <g transform="translate(0, ${y})">
+          <text x="8" y="16" fill="#F2F2F0" font-family="Inter, sans-serif" font-size="12.5" font-weight="600">${esc(item.name)}</text>
+          <text x="8" y="31" fill="rgba(242,242,240,0.52)" font-family="JetBrains Mono, monospace" font-size="10">${esc(item.note)}</text>
+          <rect x="${barX}" y="8" width="${barMaxW}" height="18" rx="4" fill="rgba(242,242,240,0.08)" />
+          <rect x="${barX}" y="8" width="${w}" height="18" rx="4" fill="#F25C1F" fill-opacity="${isHighlight ? '1' : '0.78'}" />
+          <text x="${barX + barMaxW + 14}" y="21" fill="#F2F2F0" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">${new Intl.NumberFormat('es-ES').format(item.value)} ${esc(item.unit)}</text>
+          <text x="${barX + barMaxW + 108}" y="21" fill="#F25C1F" font-family="JetBrains Mono, monospace" font-size="10.5">${esc(item.tag)}</text>
+        </g>
+      `;
+    }).join('');
+
+    wrap.innerHTML = `
+      <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="Comparativa de inversión VC por polo y vertical en millones de euros">
+        ${rows}
+      </svg>
+    `;
+  }
+
+  function renderVerticals() {
+    const grid = document.getElementById('verticals-grid');
+    if (!grid) return;
+    grid.innerHTML = DATA.verticals.map((v) => `
+      <div class="subcard stack" style="gap:0.5rem;">
+        <div class="row-between">
+          <span class="chip chip-accent">${esc(v.shareNote)}</span>
+        </div>
+        <h4 style="font-size:0.86rem;">${esc(v.name)}</h4>
+        <p style="font-size:0.77rem;color:var(--text-muted);">${esc(v.trend)}</p>
+        <div class="mono text-subtle" style="font-size:0.68rem;margin-top:auto;padding-top:0.35rem;border-top:1px solid rgba(242,242,240,0.07);">
+          ${v.leaders.slice(0, 3).map((l) => esc(l)).join(' · ')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderStartupFilters() {
+    const bar = document.getElementById('startup-vertical-filters');
+    if (!bar) return;
+    const verticals = ['Todas', ...new Set(DATA.startups.map((s) => s.vertical))];
+    bar.innerHTML = verticals.map((v) => `
+      <button type="button" class="filter-btn ${state.startupVertical === v ? 'active' : ''}" data-s-vert="${esc(v)}">${esc(v)}</button>
+    `).join('');
+    bar.querySelectorAll('[data-s-vert]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.startupVertical = btn.dataset.sVert;
+        renderStartupFilters();
+        renderStartupsTable();
+      });
+    });
+  }
+
+  function renderStartupsTable() {
+    const tbody = document.getElementById('startups-tbody');
+    if (!tbody) return;
+    const q = state.startupSearch.trim().toLowerCase();
+    const rows = DATA.startups.filter((s) => {
+      const okV = state.startupVertical === 'Todas' || s.vertical === state.startupVertical;
+      const okQ = !q || [s.nombre, s.pais, s.ciudad, s.vertical, s.lider, s.valoracion].some((x) => x.toLowerCase().includes(q));
+      return okV && okQ;
+    });
+
+    tbody.innerHTML = rows.length ? rows.map((s) => `
+      <tr>
+        <td class="mono text-subtle">${esc(s.id)}</td>
+        <td><strong class="cell-primary">${esc(s.nombre)}</strong></td>
+        <td>${esc(s.ciudad)}, ${esc(s.pais)}</td>
+        <td><span class="chip">${esc(s.vertical)}</span></td>
+        <td class="mono">${esc(s.estado)}</td>
+        <td class="mono text-accent">${esc(s.valoracion)}</td>
+        <td>${esc(s.lider)}</td>
+        <td><span class="chip ${s.estado_verificacion === 'Verificado' ? 'chip-accent' : ''}">${esc(s.estado_verificacion)}</span></td>
+      </tr>
+    `).join('') : `<tr><td colspan="8" class="mono text-subtle">No se encontraron startups con ese filtro.</td></tr>`;
+  }
+
+  const startupSearchEl = document.getElementById('startup-search');
+  if (startupSearchEl) {
+    startupSearchEl.addEventListener('input', (e) => {
+      state.startupSearch = e.target.value;
+      renderStartupsTable();
+    });
+  }
+
+  // =========================================================================
+  // 3. TAB 02 // HERRAMIENTAS PARA FOUNDERS
+  // =========================================================================
+  const calcStage = document.getElementById('calc-stage');
+  const calcPremoney = document.getElementById('calc-premoney');
+  const calcRaise = document.getElementById('calc-raise');
+  const calcPool = document.getElementById('calc-pool');
+  const calcFoundersPrev = document.getElementById('calc-founders-prev');
+  const calcAiPremium = document.getElementById('calc-ai-premium');
+
+  function applyStageDefaults(stageId) {
+    const b = DATA.roundBenchmarks.find((x) => x.id === stageId) || DATA.roundBenchmarks[1];
+    if (!calcPremoney || !calcRaise || !calcPool) return;
+    calcPremoney.max = stageId === 'growth' ? 400 : stageId === 'serieB' ? 200 : stageId === 'serieA' ? 100 : 30;
+    calcRaise.max = stageId === 'growth' ? 100 : stageId === 'serieB' ? 60 : stageId === 'serieA' ? 30 : 10;
+    calcPremoney.value = b.preMoneyEU;
+    calcRaise.value = b.medianaEU;
+    calcPool.value = b.optionPoolDefault;
+    updateRoundCalculator();
+  }
+
+  function updateRoundCalculator() {
+    if (!calcStage) return;
+    const b = DATA.roundBenchmarks.find((x) => x.id === calcStage.value) || DATA.roundBenchmarks[1];
+    const pre = parseFloat(calcPremoney.value);
+    const raise = parseFloat(calcRaise.value);
+    const poolPct = parseFloat(calcPool.value);
+    const foundersPrevPct = parseFloat(calcFoundersPrev.value);
+    const aiOn = calcAiPremium.checked;
+
+    const post = pre + raise;
+    const newInvPct = (raise / post) * 100;
+    // Option pool shuffle: el nuevo pool sale íntegramente de los accionistas existentes antes de la ronda
+    const prePoolFactor = Math.max(0.1, (100 - newInvPct - poolPct) / 100);
+    const foundersPostPct = foundersPrevPct * prePoolFactor;
+    const prevInvestorsPostPct = Math.max(0, (100 - foundersPrevPct) * prePoolFactor);
+    const dilutionTotalFounders = foundersPrevPct - foundersPostPct;
+
+    const refEU = aiOn ? b.medianaEU * (1 + b.aiPremiumPct / 100) : b.medianaEU;
+    const refUS = aiOn ? b.medianaUS * (1 + b.aiPremiumPct / 100) : b.medianaUS;
+
+    document.getElementById('calc-stage-tag').textContent = b.etapa;
+    document.getElementById('calc-premoney-val').textContent = `${fmtNum(pre)} M€`;
+    document.getElementById('calc-raise-val').textContent = `${fmtNum(raise)} M€`;
+    document.getElementById('calc-pool-val').textContent = `${poolPct}%`;
+    document.getElementById('calc-founders-prev-val').textContent = `${foundersPrevPct}%`;
+
+    const kpis = document.getElementById('round-kpis');
+    if (kpis) {
+      kpis.innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Valoración Post-Money</div>
+          <div class="kpi-value">${fmtNum(post)} M€</div>
+          <div class="kpi-delta">Inversor entrante: ${fmtNum(newInvPct)}%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Fundadores Post-Ronda</div>
+          <div class="kpi-value">${fmtNum(foundersPostPct)}%</div>
+          <div class="kpi-delta">Dilución total: -${fmtNum(dilutionTotalFounders)} pts (incl. pool)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Referencia Mediana EU ${aiOn ? '(+Prima IA)' : ''}</div>
+          <div class="kpi-value">${fmtNum(refEU)} M$</div>
+          <div class="kpi-delta">Dilución típica etapa: ${b.dilucionMediana}%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Referencia EE. UU. ${aiOn ? '(+Prima IA)' : ''}</div>
+          <div class="kpi-value">${fmtNum(refUS)} M$</div>
+          <div class="kpi-delta">Brecha habitual EU: -25% a -30%</div>
+        </div>
+      `;
+    }
+
+    // SVG Cap Table bar
+    const svgWrap = document.getElementById('captable-svg-wrap');
+    if (svgWrap) {
+      const W = 680;
+      const barW = 640;
+      const x0 = 20;
+      const wF = (foundersPostPct / 100) * barW;
+      const wP = (prevInvestorsPostPct / 100) * barW;
+      const wPool = (poolPct / 100) * barW;
+      const wNew = Math.max(0, barW - wF - wP - wPool);
+
+      svgWrap.innerHTML = `
+        <svg viewBox="0 0 ${W} 96" role="img" aria-label="Distribución Cap Table post-ronda">
+          <rect x="${x0}" y="14" width="${barW}" height="28" rx="6" fill="rgba(242,242,240,0.08)" />
+          <rect x="${x0}" y="14" width="${wF.toFixed(1)}" height="28" rx="4" fill="#F25C1F" />
+          <rect x="${(x0 + wF).toFixed(1)}" y="14" width="${wP.toFixed(1)}" height="28" fill="rgba(242,242,240,0.34)" />
+          <rect x="${(x0 + wF + wP).toFixed(1)}" y="14" width="${wPool.toFixed(1)}" height="28" fill="rgba(242,92,31,0.45)" />
+          <rect x="${(x0 + wF + wP + wPool).toFixed(1)}" y="14" width="${wNew.toFixed(1)}" height="28" rx="4" fill="#F2F2F0" />
+
+          <g transform="translate(20, 68)" font-family="JetBrains Mono, monospace" font-size="11">
+            <rect x="0" y="-9" width="10" height="10" rx="2" fill="#F25C1F" />
+            <text x="15" y="0" fill="#F2F2F0">Fundadores ${fmtNum(foundersPostPct)}%</text>
+
+            <rect x="175" y="-9" width="10" height="10" rx="2" fill="rgba(242,242,240,0.34)" />
+            <text x="190" y="0" fill="rgba(242,242,240,0.75)">Previos ${fmtNum(prevInvestorsPostPct)}%</text>
+
+            <rect x="330" y="-9" width="10" height="10" rx="2" fill="rgba(242,92,31,0.45)" />
+            <text x="345" y="0" fill="rgba(242,242,240,0.85)">Pool ${poolPct}%</text>
+
+            <rect x="455" y="-9" width="10" height="10" rx="2" fill="#F2F2F0" />
+            <text x="470" y="0" fill="#F2F2F0">Nuevos ${fmtNum(newInvPct)}%</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    const note = document.getElementById('round-benchmark-note');
+    if (note) {
+      note.innerHTML = `
+        <strong style="color:var(--text);">Lectura 2026 (${esc(b.etapa)}):</strong> ${esc(b.traccion)}.
+        Tiempo mediano a siguiente ronda: <span class="mono text-accent">${esc(b.tiempoSiguiente)}</span>.
+        ${poolPct >= 10 ? 'El <em>option pool shuffle</em> diluye exclusivamente a los accionistas existentes antes de la entrada del inversor.' : ''}
+      `;
+    }
+  }
+
+  if (calcStage) {
+    calcStage.addEventListener('change', () => applyStageDefaults(calcStage.value));
+    [calcPremoney, calcRaise, calcPool, calcFoundersPrev, calcAiPremium].forEach((el) => {
+      el.addEventListener('input', updateRoundCalculator);
+      el.addEventListener('change', updateRoundCalculator);
+    });
+  }
+
+  // Matcher Financiación Pública + Privada
+  function updateMatcher() {
+    const stage = document.getElementById('match-stage')?.value || 'seed';
+    const vertical = document.getElementById('match-vertical')?.value || 'IA';
+    const country = document.getElementById('match-country')?.value || 'ES';
+    const hasRD = document.getElementById('match-rd')?.checked;
+    const hasEquity = document.getElementById('match-equity')?.checked;
+
+    const pubEl = document.getElementById('matcher-public-results');
+    const invEl = document.getElementById('matcher-investors-results');
+    if (!pubEl || !invEl) return;
+
+    const recs = [];
+    if (country === 'ES') {
+      recs.push({
+        title: 'Certificación Empresa Emergente (ENISA · Ley de Startups)',
+        text: 'Gratuito, plazo máx. 3 meses con silencio administrativo positivo. Desbloquea IS al 15%, exención 50.000 € en stock options y deducción 50% IRPF para tus business angels.'
+      });
+      if (hasEquity && (stage === 'preseed' || stage === 'seed' || stage === 'serieA')) {
+        recs.push({
+          title: 'ENISA · Préstamo Participativo (Convocatoria continua)',
+          text: 'Financia tu plan de negocio global y crecimiento (líneas Startups y Pymes, Emprendedoras Digitales, Innovación x Clima). 0% dilución; exige fondos propios ≥ importe solicitado.'
+        });
+      } else if (!hasEquity) {
+        recs.push({
+          title: 'Nota ENISA: Reforzar Fondos Propios primero',
+          text: 'ENISA exige fondos propios equivalentes al préstamo. Cierra primero una ronda ángel/SAFE o capitaliza reservas antes de solicitarlo.'
+        });
+      }
+      if (hasRD) {
+        recs.push({
+          title: stage === 'preseed' || stage === 'seed' ? 'CDTI · NEOTEC (Subvención competitiva)' : 'CDTI · PID / LIC (I+D parcialmente reembolsable)',
+          text: 'Complementario a ENISA (no sustituto): financia directamente el desarrollo tecnológico e I+D de tu producto sin ceder equity.'
+        });
+      }
+    }
+
+    if (hasRD && (vertical === 'Deep Tech' || vertical === 'IA' || vertical === 'Biotech' || vertical === 'Climate Tech')) {
+      recs.push({
+        title: 'EIC Accelerator & EIC Fund (Comisión Europea)',
+        text: 'Blended finance (subvención + equity opcional) para pymes/spin-offs (≤499 empleados). 6 cortes anuales; apalanca ≥3,5 € de capital privado por cada 1 € público con soporte NCP gratuito.'
+      });
+    }
+
+    if (stage === 'serieA' || stage === 'serieB') {
+      recs.push({
+        title: 'Venture Debt (complemento no dilutivo)',
+        text: 'Alarga runway entre rondas (especialmente útil ante los 29 meses medianos de Serie A→B en Europa) con dilución mínima vía warrants.'
+      });
+    }
+
+    pubEl.innerHTML = recs.map((r) => `
+      <div class="rec-item">
+        <h4>${esc(r.title)}</h4>
+        <p>${esc(r.text)}</p>
+      </div>
+    `).join('');
+
+    const matchedInvestors = DATA.investors.filter((inv) => {
+      const stageOk = inv.etapas.includes(stage) || (stage === 'serieB' && inv.etapas.includes('growth'));
+      const vertOk = inv.verticales.includes(vertical) || inv.verticales.includes('Generalista');
+      return stageOk && vertOk;
+    }).slice(0, 6);
+
+    invEl.innerHTML = matchedInvestors.map((inv) => `
+      <div class="subcard" style="padding:0.85rem;">
+        <div class="row-between" style="margin-bottom:0.35rem;">
+          <span class="chip chip-accent">${esc(inv.tipo)}</span>
+          <span class="mono text-subtle" style="font-size:0.65rem;">${esc(inv.id)}</span>
+        </div>
+        <h4 style="font-size:0.84rem;">${esc(inv.nombre)}</h4>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin:0.25rem 0;">${esc(inv.ticket)}</div>
+        <div class="mono text-subtle" style="font-size:0.68rem;">${esc(inv.sede)}</div>
+      </div>
+    `).join('');
+  }
+
+  ['match-stage', 'match-vertical', 'match-country', 'match-rd', 'match-equity'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', updateMatcher);
+      el.addEventListener('input', updateMatcher);
+    }
+  });
+
+  // Simulador Fiscal Ley de Startups (España)
+  function updateTaxSimulator() {
+    const ebtEl = document.getElementById('tax-ebt');
+    const empEl = document.getElementById('tax-opt-emp');
+    const valEl = document.getElementById('tax-opt-val');
+    const out = document.getElementById('tax-results');
+    if (!ebtEl || !out) return;
+
+    const ebt = parseFloat(ebtEl.value);
+    const emps = parseInt(empEl.value, 10);
+    const optVal = parseFloat(valEl.value);
+
+    document.getElementById('tax-ebt-val').textContent = fmtEUR(ebt);
+    document.getElementById('tax-opt-emp-val').textContent = `${emps} empleados`;
+    document.getElementById('tax-opt-val-lbl').textContent = fmtEUR(optVal);
+
+    const isGeneral = ebt * 0.25;
+    const isStartup = ebt * 0.15;
+    const ahorroAnualIS = isGeneral - isStartup;
+    const ahorro4AniosIS = ahorroAnualIS * 4;
+
+    const exentoPorEmp = Math.min(optVal, 50000);
+    const masaExentaTotal = exentoPorEmp * emps;
+    // Estimación conservadora de ahorro fiscal en IRPF para empleados (~35% tipo marginal medio)
+    const ahorroIRPFEst = masaExentaTotal * 0.35;
+
+    out.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">Ahorro IS Anual (15% vs 25%)</div>
+        <div class="kpi-value">${fmtEUR(ahorroAnualIS)}</div>
+        <div class="kpi-delta">4 ejercicios: ${fmtEUR(ahorro4AniosIS)}</div>
+        <div class="kpi-detail">Incluye aplazamiento sin garantías ni intereses los 2 primeros ejercicios positivos.</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Masa Exenta Stock Options / Año</div>
+        <div class="kpi-value">${fmtEUR(masaExentaTotal)}</div>
+        <div class="kpi-delta">Ahorro IRPF equipo (~35%): ${fmtEUR(ahorroIRPFEst)}</div>
+        <div class="kpi-detail">Tope legal: 50.000 €/año por empleado; tributan en venta, no en entrega.</div>
+      </div>
+    `;
+  }
+
+  ['tax-ebt', 'tax-opt-emp', 'tax-opt-val'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateTaxSimulator);
+  });
+
+  // =========================================================================
+  // 4. TAB 03 // INVERSORES, CALCULADORA BA/EIC & BRECHA EU VS US
+  // =========================================================================
+  function renderInvestorFilters() {
+    const bar = document.getElementById('investor-type-filters');
+    if (!bar) return;
+    const types = ['Todos', ...new Set(DATA.investors.map((i) => i.tipo))];
+    bar.innerHTML = types.map((t) => `
+      <button type="button" class="filter-btn ${state.investorType === t ? 'active' : ''}" data-inv-type="${esc(t)}">${esc(t)}</button>
+    `).join('');
+    bar.querySelectorAll('[data-inv-type]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.investorType = btn.dataset.invType;
+        renderInvestorFilters();
+        renderInvestorsTable();
+      });
+    });
+  }
+
+  function renderInvestorsTable() {
+    const tbody = document.getElementById('investors-tbody');
+    if (!tbody) return;
+    const q = state.investorSearch.trim().toLowerCase();
+    const rows = DATA.investors.filter((i) => {
+      const okT = state.investorType === 'Todos' || i.tipo === state.investorType;
+      const okQ = !q || [i.nombre, i.tipo, i.sede, i.ticket, i.lideres].some((x) => x.toLowerCase().includes(q));
+      return okT && okQ;
+    });
+
+    tbody.innerHTML = rows.length ? rows.map((i) => `
+      <tr>
+        <td class="mono text-subtle">${esc(i.id)}</td>
+        <td><strong class="cell-primary">${esc(i.nombre)}</strong></td>
+        <td><span class="chip chip-accent">${esc(i.tipo)}</span></td>
+        <td>${esc(i.sede)}</td>
+        <td class="mono">${esc(i.ticket)}</td>
+        <td>${esc(i.lideres)}</td>
+        <td><a class="table-link" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Abrir ↗</a></td>
+        <td><span class="chip">${esc(i.estado_verificacion)}</span></td>
+      </tr>
+    `).join('') : `<tr><td colspan="8" class="mono text-subtle">Sin resultados para ese filtro.</td></tr>`;
+  }
+
+  const investorSearchEl = document.getElementById('investor-search');
+  if (investorSearchEl) {
+    investorSearchEl.addEventListener('input', (e) => {
+      state.investorSearch = e.target.value;
+      renderInvestorsTable();
+    });
+  }
+
+  function updateInvestorCalc() {
+    const baEl = document.getElementById('ba-invest');
+    const eicEl = document.getElementById('eic-ticket');
+    const out = document.getElementById('investor-calc-results');
+    if (!baEl || !out) return;
+
+    const inv = parseFloat(baEl.value);
+    const eic = parseFloat(eicEl.value);
+
+    document.getElementById('ba-invest-val').textContent = fmtEUR(inv);
+    document.getElementById('eic-ticket-val').textContent = `${fmtNum(eic)} M€`;
+
+    const baseDeducible = Math.min(inv, 100000);
+    const deduccion = baseDeducible * 0.50;
+    const capitalNetoRiesgo = inv - deduccion;
+    const privadoApalancado = eic * 3.5;
+    const rondaTotalEIC = eic + privadoApalancado;
+
+    out.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">Deducción IRPF Estatal (50%)</div>
+        <div class="kpi-value">${fmtEUR(deduccion)}</div>
+        <div class="kpi-delta">Capital neto en riesgo: ${fmtEUR(capitalNetoRiesgo)}</div>
+        <div class="kpi-detail">Base máxima anual deducible: 100.000 € en startups certificadas ENISA.</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ronda Total Apalancada (EIC ≥3,5×)</div>
+        <div class="kpi-value">${fmtNum(rondaTotalEIC)} M€</div>
+        <div class="kpi-delta">Capital privado coinvertido: ≥${fmtNum(privadoApalancado)} M€</div>
+        <div class="kpi-detail">EIC Fund (2.000 M€ firmados en 300+ startups) actúa como catalizador en Deep Tech.</div>
+      </div>
+    `;
+  }
+
+  ['ba-invest', 'eic-ticket'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateInvestorCalc);
+  });
+
+  function renderBenchmarks() {
+    const tbody = document.getElementById('benchmarks-tbody');
+    if (tbody) {
+      tbody.innerHTML = DATA.roundBenchmarks.map((b) => `
+        <tr>
+          <td><strong class="cell-primary">${esc(b.etapa)}</strong></td>
+          <td>${esc(b.traccion)}</td>
+          <td class="mono text-accent">${esc(b.medianaEUText)}</td>
+          <td class="mono">${esc(b.medianaUSText)}</td>
+          <td class="mono">${esc(b.dilucionText)}</td>
+          <td>${esc(b.tiempoSiguiente)}</td>
+        </tr>
+      `).join('');
+    }
+
+    const wrap = document.getElementById('rounds-gap-svg-wrap');
+    if (wrap) {
+      const stages = DATA.roundBenchmarks;
+      const maxV = 80;
+      const W = 820;
+      const H = 230;
+      const colW = 148;
+      const startX = 48;
+      const baseY = 185;
+      const maxBarH = 140;
+
+      const cols = stages.map((s, i) => {
+        const x = startX + i * colW;
+        const hEU = Math.max(8, (s.medianaEU / maxV) * maxBarH);
+        const hUS = Math.max(10, (s.medianaUS / maxV) * maxBarH);
+        return `
+          <g transform="translate(${x}, 0)">
+            <rect x="10" y="${baseY - maxBarH}" width="38" height="${maxBarH}" rx="4" fill="rgba(242,242,240,0.08)" />
+            <rect x="10" y="${(baseY - hEU).toFixed(1)}" width="38" height="${hEU.toFixed(1)}" rx="4" fill="#F25C1F" />
+            <text x="29" y="${(baseY - hEU - 6).toFixed(1)}" text-anchor="middle" fill="#F25C1F" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">${fmtNum(s.medianaEU)}M</text>
+
+            <rect x="56" y="${baseY - maxBarH}" width="38" height="${maxBarH}" rx="4" fill="rgba(242,242,240,0.08)" />
+            <rect x="56" y="${(baseY - hUS).toFixed(1)}" width="38" height="${hUS.toFixed(1)}" rx="4" fill="rgba(242,242,240,0.55)" />
+            <text x="75" y="${(baseY - hUS - 6).toFixed(1)}" text-anchor="middle" fill="#F2F2F0" font-family="JetBrains Mono, monospace" font-size="10.5">${fmtNum(s.medianaUS)}M</text>
+
+            <text x="52" y="${baseY + 20}" text-anchor="middle" fill="#F2F2F0" font-family="JetBrains Mono, monospace" font-size="10.5">${esc(s.etapa.split(' ')[0])}</text>
+          </g>
+        `;
+      }).join('');
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Brecha de tamaño mediano de ronda Europa frente a Estados Unidos">
+          ${cols}
+          <g transform="translate(520, 18)" font-family="JetBrains Mono, monospace" font-size="11">
+            <rect x="0" y="-9" width="10" height="10" rx="2" fill="#F25C1F" />
+            <text x="16" y="0" fill="#F2F2F0">Mediana Europa (M$)</text>
+            <rect x="160" y="-9" width="10" height="10" rx="2" fill="rgba(242,242,240,0.55)" />
+            <text x="176" y="0" fill="#F2F2F0">EE. UU. (M$)</text>
+          </g>
+        </svg>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 5. TAB 04 // ACELERADORAS & SPIN-OFFS UNIVERSITARIAS
+  // =========================================================================
+  function renderAccelFilters() {
+    const bar = document.getElementById('accel-type-filters');
+    if (!bar) return;
+    const types = ['Todos', 'España', 'Paneuropea', 'Público UE', 'Campus'];
+    bar.innerHTML = types.map((t) => `
+      <button type="button" class="filter-btn ${state.accelType === t ? 'active' : ''}" data-ac-type="${esc(t)}">${esc(t)}</button>
+    `).join('');
+    bar.querySelectorAll('[data-ac-type]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.accelType = btn.dataset.acType;
+        renderAccelFilters();
+        renderAccelTable();
+      });
+    });
+  }
+
+  function renderAccelTable() {
+    const tbody = document.getElementById('accel-tbody');
+    if (!tbody) return;
+    const rows = DATA.accelerators.filter((a) => {
+      if (state.accelType === 'Todos') return true;
+      if (state.accelType === 'España') return a.pais === 'España';
+      if (state.accelType === 'Paneuropea') return a.pais.includes('Paneuropea') || a.pais === 'Reino Unido';
+      return a.tipo === state.accelType;
+    });
+
+    tbody.innerHTML = rows.map((a) => `
+      <tr>
+        <td class="mono text-subtle">${esc(a.id)}</td>
+        <td><strong class="cell-primary">${esc(a.nombre)}</strong></td>
+        <td><span class="chip chip-accent">${esc(a.tipo)}</span></td>
+        <td>${esc(a.ciudad)} (${esc(a.pais)})</td>
+        <td class="mono">${esc(a.cheque)}</td>
+        <td class="mono">${esc(a.equity)}</td>
+        <td class="mono text-accent">${esc(a.postMoney)}</td>
+        <td>${esc(a.enfoque)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderSpinouts() {
+    const m = DATA.spinoutsMetrics;
+    const kpiGrid = document.getElementById('spinouts-kpis');
+    if (kpiGrid) {
+      kpiGrid.innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Valor Acumulado</div><div class="kpi-value">${esc(m.valorAcumulado)}</div><div class="kpi-delta">${esc(m.startups)} startups</div></div>
+        <div class="kpi-card"><div class="kpi-label">Empleos Generados</div><div class="kpi-value">${esc(m.empleos)}</div><div class="kpi-delta">${esc(m.graduadosSTEM)} STEM</div></div>
+        <div class="kpi-card"><div class="kpi-label">Gasto I+D UE (2024)</div><div class="kpi-value">403.000 M€</div><div class="kpi-delta">+3,6% interanual</div></div>
+        <div class="kpi-card"><div class="kpi-label">Exits capturados por US</div><div class="kpi-value">&gt;33.000 M$</div><div class="kpi-delta">Desde 2020 (fuga de valor)</div></div>
+      `;
+    }
+
+    const tbody = document.getElementById('universities-tbody');
+    if (tbody) {
+      tbody.innerHTML = m.topUniversidades.map((u) => `
+        <tr>
+          <td class="mono text-accent"><strong>${esc(u.rank)}</strong></td>
+          <td><strong class="cell-primary">${esc(u.name)}</strong></td>
+          <td>${esc(u.country)}</td>
+          <td>${esc(u.focus)}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // =========================================================================
+  // 6. TAB 05 // LOBBY, EU INC. TRACKER & COALICIONES
+  // =========================================================================
+  function renderEuInc() {
+    const tbody = document.getElementById('euinc-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = DATA.euIncTracker.map((r) => `
+      <tr>
+        <td><strong class="cell-primary">${esc(r.eje)}</strong></td>
+        <td>${esc(r.comision)}</td>
+        <td>${esc(r.consejo)}</td>
+        <td class="mono text-accent">${esc(r.impacto)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderCoalitions() {
+    const tbody = document.getElementById('coalitions-tbody');
+    if (!tbody) return;
+    const q = state.coalitionSearch.trim().toLowerCase();
+    const rows = DATA.coalitions.filter((c) => {
+      return !q || [c.nombre, c.pais, c.alcance, c.lider].some((x) => x.toLowerCase().includes(q));
+    });
+    tbody.innerHTML = rows.length ? rows.map((c) => `
+      <tr>
+        <td class="mono text-subtle">${esc(c.id)}</td>
+        <td><strong class="cell-primary">${esc(c.nombre)}</strong></td>
+        <td>${esc(c.pais)}</td>
+        <td>${esc(c.alcance)}</td>
+        <td>${esc(c.lider)}</td>
+        <td><a class="table-link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Fuente ↗</a></td>
+        <td><span class="chip ${c.estado_verificacion === 'Verificado' ? 'chip-accent' : ''}">${esc(c.estado_verificacion)}</span></td>
+      </tr>
+    `).join('') : `<tr><td colspan="7" class="mono text-subtle">Sin coincidencias.</td></tr>`;
+  }
+
+  const coalitionSearchEl = document.getElementById('coalition-search');
+  if (coalitionSearchEl) {
+    coalitionSearchEl.addEventListener('input', (e) => {
+      state.coalitionSearch = e.target.value;
+      renderCoalitions();
+    });
+  }
+
+  // =========================================================================
+  // 7. TAB 06 // PLANIFICADOR DE EVENTOS & EXPORTADOR CSV DRIVE
+  // =========================================================================
+  function renderEventFilters() {
+    const bar = document.getElementById('event-quarter-filters');
+    if (!bar) return;
+    const quarters = ['Todos', 'Q1', 'Q2', 'Q3', 'Q4', 'España'];
+    bar.innerHTML = quarters.map((q) => `
+      <button type="button" class="filter-btn ${state.eventQuarter === q ? 'active' : ''}" data-ev-q="${esc(q)}">${esc(q)}</button>
+    `).join('');
+    bar.querySelectorAll('[data-ev-q]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.eventQuarter = btn.dataset.evQ;
+        renderEventFilters();
+        renderEventsTable();
+      });
+    });
+  }
+
+  function updateEventBudget() {
+    const box = document.getElementById('event-budget-summary');
+    if (!box) return;
+    const selected = DATA.events.filter((e) => state.selectedEvents.has(e.id));
+    const totalCost = selected.reduce((acc, e) => acc + (state.eventRole === 'vc' ? e.precioVC : e.precioStartup), 0);
+    const totalInv = selected.reduce((acc, e) => acc + e.inversores, 0);
+    box.innerHTML = `
+      <div class="mono text-subtle" style="font-size:0.66rem;text-transform:uppercase;">Tu Plan (${selected.length} cumbres · ${state.eventRole.toUpperCase()})</div>
+      <div class="kpi-value" style="font-size:1.25rem;margin:0.2rem 0;">${fmtEUR(totalCost)}</div>
+      <div class="mono text-accent" style="font-size:0.72rem;">Alcance combinado: ~${new Intl.NumberFormat('es-ES').format(totalInv)} inversores</div>
+    `;
+  }
+
+  function renderEventsTable() {
+    const tbody = document.getElementById('events-tbody');
+    if (!tbody) return;
+    const rows = DATA.events.filter((e) => {
+      if (state.eventQuarter === 'Todos') return true;
+      if (state.eventQuarter === 'España') return e.pais === 'España';
+      return e.trimestre === state.eventQuarter;
+    });
+
+    tbody.innerHTML = rows.map((e) => {
+      const checked = state.selectedEvents.has(e.id);
+      const price = state.eventRole === 'vc' ? e.precioVC : e.precioStartup;
+      return `
+        <tr>
+          <td><input type="checkbox" data-ev-check="${esc(e.id)}" ${checked ? 'checked' : ''} aria-label="Incluir ${esc(e.nombre)} en plan" /></td>
+          <td><strong class="cell-primary">${esc(e.nombre)}</strong> <span class="mono text-subtle">(${esc(e.trimestre)})</span></td>
+          <td>${esc(e.ciudad)}, ${esc(e.pais)}</td>
+          <td class="mono">${esc(e.ed2026)}</td>
+          <td class="mono text-accent">${esc(e.ed2027)}</td>
+          <td class="mono">~${new Intl.NumberFormat('es-ES').format(e.inversores)}</td>
+          <td class="mono">${price === 0 ? 'Gratis / Solicitud' : fmtEUR(price)}</td>
+          <td>${esc(e.enfoque)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-ev-check]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const id = cb.dataset.evCheck;
+        if (cb.checked) state.selectedEvents.add(id);
+        else state.selectedEvents.delete(id);
+        updateEventBudget();
+      });
+    });
+    updateEventBudget();
+  }
+
+  const evStBtn = document.getElementById('ev-role-startup');
+  const evVcBtn = document.getElementById('ev-role-vc');
+  if (evStBtn && evVcBtn) {
+    evStBtn.addEventListener('click', () => {
+      state.eventRole = 'startup';
+      evStBtn.classList.add('active');
+      evVcBtn.classList.remove('active');
+      renderEventsTable();
+    });
+    evVcBtn.addEventListener('click', () => {
+      state.eventRole = 'vc';
+      evVcBtn.classList.add('active');
+      evStBtn.classList.remove('active');
+      renderEventsTable();
+    });
+  }
+
+  // Exportador CSV real para Google Drive / Sheets
+  function downloadCSV(filename, rows) {
+    if (!rows || !rows.length) return;
+    const keys = Object.keys(rows[0]);
+    const escapeCell = (v) => {
+      const val = Array.isArray(v) ? v.join(' | ') : String(v ?? '');
+      return `"${val.replace(/"/g, '""')}"`;
+    };
+    const csv = '\uFEFF' + [
+      keys.join(','),
+      ...rows.map((r) => keys.map((k) => escapeCell(r[k])).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filename}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function renderDriveSchema() {
+    const grid = document.getElementById('drive-schema-grid');
+    if (grid) {
+      grid.innerHTML = DATA.driveSchema.map((s) => {
+        const count = (DATA[s.datasetKey] || []).length;
+        return `
+          <div class="subcard stack" style="justify-content:space-between;">
+            <div>
+              <div class="row-between" style="margin-bottom:0.35rem;">
+                <span class="chip chip-accent">${esc(s.pk)}</span>
+                <span class="mono text-subtle" style="font-size:0.68rem;">${count} filas</span>
+              </div>
+              <h4 class="mono" style="font-size:0.82rem;">${esc(s.tabla)}.csv</h4>
+              <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.35rem;">${esc(s.desc)}</p>
+              <div class="mono text-subtle" style="font-size:0.66rem;margin-top:0.4rem;">FK: ${esc(s.fk)}</div>
+            </div>
+            <button type="button" class="btn btn-accent" data-export-key="${esc(s.datasetKey)}" data-export-name="${esc(s.tabla)}">Descargar CSV ↓</button>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-export-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.exportKey;
+          const name = btn.dataset.exportName;
+          downloadCSV(name, DATA[key]);
+        });
+      });
+    }
+
+    const tbody = document.getElementById('sources-tbody');
+    if (tbody) {
+      tbody.innerHTML = DATA.dataSources.map((src) => `
+        <tr>
+          <td><strong class="cell-primary">${esc(src.nombre)}</strong></td>
+          <td>${esc(src.cobertura)}</td>
+          <td>${esc(src.profundidad)}</td>
+          <td class="mono text-accent">${esc(src.coste)}</td>
+          <td>${esc(src.sesgo)}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // =========================================================================
+  // INICIALIZACIÓN
+  // =========================================================================
+  renderActors();
+  renderKPIs();
+  renderHubsSVG();
+  renderVerticals();
+  renderStartupFilters();
+  renderStartupsTable();
+
+  updateRoundCalculator();
+  updateMatcher();
+  updateTaxSimulator();
+
+  renderInvestorFilters();
+  renderInvestorsTable();
+  updateInvestorCalc();
+  renderBenchmarks();
+
+  renderAccelFilters();
+  renderAccelTable();
+  renderSpinouts();
+
+  renderEuInc();
+  renderCoalitions();
+
+  renderEventFilters();
+  renderEventsTable();
+  renderDriveSchema();
+
+  const initHash = window.location.hash.replace('#', '');
+  if (initHash) switchTab(initHash, false);
+})();

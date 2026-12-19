@@ -1,0 +1,82 @@
+<p align="center">
+  <a href="https://fenix.ninja">
+    <img src="src/logo_unicorn-bg.png" alt="fenix.ninja" width="96" />
+  </a>
+</p>
+
+# Observatorio y Mapa Startup Europeo · fenix.ninja
+
+> **Observatorio activo y suite de herramientas interactivas** para los distintos actores del ecosistema europeo de startups (corte diciembre 2026), con foco especial en España (**Madrid, Barcelona y Valencia**) y diseño estricto `fenix.ninja`.
+
+- **Web publicada (GitHub Pages):** [https://fenixninja.github.io/observatorio-startup/](https://fenixninja.github.io/observatorio-startup/)
+- **Repositorio:** [https://github.com/fenixninja/observatorio-startup](https://github.com/fenixninja/observatorio-startup)
+- **Ecosistema:** [fenix.ninja](https://fenix.ninja) · [corporate.fenix.ninja](https://corporate.fenix.ninja)
+
+---
+
+## 🎯 Propósito
+
+Transformar la inteligencia estructural, cuantitativa, regulatoria y operativa del ecosistema startup europeo en **herramientas prácticas segmentadas por actor**, alimentadas desde una única base de datos relacional con claves `ID_*` y trazabilidad explícita (`fuente_dato`, `fecha_corte`, `estado_verificacion`).
+
+## 🛠️ Herramientas por actor del ecosistema
+
+| Pestaña | Actor objetivo | Herramientas incluidas |
+| :--- | :--- | :--- |
+| **01 // Pulso & Hubs** | Todos los actores | Selector rápido de rol, KPIs macro **Europa vs. España**, gráfico SVG comparativo de polos/verticales y directorio filtrable de **8 verticales y 16 startups/unicornios** referentes. |
+| **02 // Founders** | Startups & Scaleups | **Calculadora de Ronda, Dilución y *Option Pool Shuffle*** (con Prima IA y Cap Table SVG), **Matcher Público + Privado** (ENISA, CDTI NEOTEC/PID/LIC, EIC Accelerator + VCs compatibles) y **Simulador Fiscal Ley de Startups (ES)** (IS 15% y exención 50.000 €/año en *stock options*). |
+| **03 // Inversores** | BAs, VCs, CVCs, Venture Debt | Directorio filtrable en **8 categorías operativas**, **Calculadora de Deducción IRPF 50% (ES) y Apalancamiento EIC (≥3,5×)**, matriz y gráfico SVG de brecha **Europa vs. EE. UU.** |
+| **04 // Aceleradoras** | Aceleradoras, Campus y Universidades | Comparador interactivo de cheque, equity y *post-money* implícita (Techstars, Antler, EWOR, Startup Wise Guys, Station F, EIC, Lanzadera, Wayra, SeedRocket, Barcelona Activa) + panel del ***European Spinouts Report 2026***. |
+| **05 // Lobby & EU Inc.** | Asociaciones y Policymakers | **Monitor Legislativo `EU Inc. Tracker`** (`2026/0074(COD)` · Comisión vs. Consejo en 6 pilares) y directorio filtrable de **Startups for Europe ASBL**, ESNA, ESN, EU-INC y asociaciones nacionales. |
+| **06 // Eventos & Datos** | Transversal / Operaciones | **Planificador de 17 cumbres 2026–2027** con presupuesto dinámico (tarifa Startup vs. VC) y **exportador CSV UTF-8** de las 6 tablas maestras listas para importar en Google Drive / Sheets / Looker Studio. |
+
+---
+
+## 🧱 Arquitectura y modelo de datos
+
+Proyecto 100% estático (HTML5 + CSS3 + JS vanilla modular, cero dependencias de build) listo para despliegue inmediato en GitHub Pages, Cloudflare Pages o cualquier servidor HTTP.
+
+```text
+observatorio-startup/
+├── index.html                  # Estructura de 6 vistas + header compacto <=64px + drawer <=1180px
+├── css/
+│   └── styles.css              # Sistema responsive fluido fenix-shell (360px → 2560×1440 / 4K)
+├── js/
+│   ├── data.js                 # Dataset verificado (corte dic. 2026) con claves ID_*
+│   └── app.js                  # Simuladores, matcher, filtros, SVGs y exportador CSV UTF-8
+├── src/
+│   └── logo_unicorn-bg.png     # Logotipo oficial fenix.ninja
+├── scripts/
+│   └── audit_playwright.py     # Auditoría automatizada en 6 resoluciones
+├── AGENTS.md                   # Reglas estrictas de identidad visual y responsive
+└── README.md
+```
+
+### Tablas maestras exportables a CSV (Google Drive / Sheets)
+1. `01_asociaciones_eu.csv` (`ID_ASOC` · `ID_RED_EU`)
+2. `02_inversores_grupos.csv` (`ID_INV` · `ID_PAIS`, `ID_PORTFOLIO`)
+3. `03_benchmarks_rondas.csv` (`ID_BENCH` · `ID_ETAPA`)
+4. `04_startups_unicornios.csv` (`ID_STARTUP` · `ID_PAIS`, `ID_ACEL`, `ID_UNI`)
+5. `05_aceleradoras_incubadoras.csv` (`ID_ACEL` · `ID_PAIS`, `ID_ASOC`)
+6. `07_eventos_medios.csv` (`ID_EVENTO` · `ID_PAIS`)
+
+---
+
+## 🎨 Identidad visual (`fenix.ninja`)
+- **Paleta única:** `#0F0F0F` (fondo), `#F2F2F0` (texto), `#F25C1F` (único color de acento).
+- **Tipografías:** `Ethnocentric` (títulos), `Inter` (cuerpo), `JetBrains Mono` (KPIs, botones, chips, tablas).
+- **Responsive fluido (`fenix-shell`):** 5 tramos de densidad desde `360px` hasta `2560×1440` / 4K, cabecera fija `<= 64px` y navegación en *drawer* por debajo de `1180px`.
+
+---
+
+## 🚀 Ejecución local y verificación
+
+```bash
+# 1. Levantar servidor local
+python3 -m http.server 8787 --bind 127.0.0.1
+
+# 2. Ejecutar auditoría Playwright en las 6 resoluciones obligatorias
+#    (360x800, 390x844, 768x1024, 1280x720, 1920x1080, 2560x1440)
+python3 scripts/audit_playwright.py
+```
+
+Criterios verificados en la auditoría: `0px` de overflow horizontal en todas las pestañas y resoluciones, cabecera fija `<= 68px`, `0` SVGs ilegibles (`scale >= 0.55`), `0` errores JS (`pageerror`) y pruebas funcionales de simuladores y filtros.
